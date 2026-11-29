@@ -77,3 +77,21 @@ def test_generation_resamples_tokens_that_form_arabic_sign_characters(monkeypatc
                        no_repeat_ngram=0, min_new=0)
     n_odd = sum(ch in odd for ch in text)
     assert (n_odd == 0) if with_filter else (n_odd > 0)
+
+
+class _ByteTokReplace(_ByteTok):
+    """Like GPT-2's tokenizer: an incomplete byte sequence decodes to U+FFFD, which the next
+    token can turn into a different character at the same index."""
+
+    def decode(self, ids):
+        return bytes(ids).decode("utf-8", errors="replace")
+
+
+def test_resampling_also_catches_characters_completed_at_the_end_of_the_tail(monkeypatch):
+    monkeypatch.setitem(tp.USE, "csam", False)
+    monkeypatch.setitem(tp.USE, "dal", False)
+    torch.manual_seed(0)
+    text = tp.generate(_FakeLM(), None, None, _ByteTokReplace(), "كان", "msa", torch.zeros(2), max_new=40,
+                       temperature=1.0, top_p=0.999, device="cpu", repetition_penalty=1.0,
+                       no_repeat_ngram=0, min_new=0)
+    assert not (set(text) & tp._ODD)

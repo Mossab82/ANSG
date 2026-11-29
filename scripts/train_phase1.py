@@ -394,8 +394,10 @@ def generate(model, csam, dal, tok, prefix, dialect, schema_vec, max_new, temper
             choice = order[keep][torch.multinomial(sorted_p[keep] / sorted_p[keep].sum(), 1)]
             # byte-level BPE: a token can complete a byte sequence into an Arabic sign/format
             # character (e.g. U+0605) that no single vocabulary item contains; resample then
-            added = tok.decode(tail + [choice.item()])[len(before):]
-            if not (set(added) & _ODD):
+            # compare counts, not a suffix: completing a byte sequence can rewrite the
+            # last character of `before` (e.g. U+FFFD -> U+0609)
+            after = tok.decode(tail + [choice.item()])
+            if sum(ch in _ODD for ch in after) <= sum(ch in _ODD for ch in before):
                 break
             logits[choice] = float("-inf")
         if choice.item() == tok.eos_id and not isinstance(tok, SmokeTokenizer):
@@ -418,6 +420,8 @@ def main():
     ap.add_argument("--csam-init-std", type=float, default=0.02,
                     help="init std of the Eq. 4.13 vectors (option B; 0.02 = previous runs)")
     ap.add_argument("--csam-lr-mult", type=float, default=1.0, help="CSAM learning rate = lr x this (option B)")
+    ap.add_argument("--eval-samples", type=int, default=0,
+                    help="extra seeded stories per variety for a mean SAS (0 = only the 5 showcase samples)")
     ap.add_argument("--csam-pos", choices=["position", "token_position"], default="position",
                     help="pos_j in Eq. 4.13: positional encoding only, or position-encoded token embedding (D7)")
     ap.add_argument("--iadd-per-region", type=int, default=8000)
@@ -565,20 +569,44 @@ def main():
     torch.save({"csam": csam.state_dict(), "dal": dal.state_dict(), "schema_ids": schema_ids,
                 "backbone": args.model, "args": vars(args)}, out_dir / "adapters.pt")
 
-    samples, lines = [], ["# Phase 1 samples", "", f"backbone: {args.model}; steps: {args.steps}", ""]
-    for region in DIALECTS:
-        prompt = build_story_prompt(region, rng_seed=1)
+    def story(region, rng_seed):
+        prompt = build_story_prompt(region, rng_seed=rng_seed)
         e = prompt.elements
         schema_vec = torch.zeros(len(schema_ids))
         key = f"schema:{e['value']}"
         if key in schema_ids:
             schema_vec[schema_ids.index(key)] = 1.0
+        torch.manual_seed(rng_seed)          # same sampling noise in every run (ablations)
         text = generate(model, csam, dal, tok, e["opening"] or "كان يا ما كان", region, schema_vec,
                         max_new=60 if args.smoke else 220, temperature=0.8, top_p=0.9, device=device,
                         min_new=0 if args.smoke else args.min_new_tokens)
-        sas = seed_adherence(text, region, e).as_dict()
+        return e, text, seed_adherence(text, region, e).as_dict()
+
+    samples, lines = [], ["# Phase 1 samples", "", f"backbone: {args.model}; steps: {args.steps}", ""]
+    for region in DIALECTS:
+        e, text, sas = story(region, 1)
         samples.append({"region": region, "value": e["value"], "text": text, "sas": sas})
         lines += [f"## {region} (value: {e['value']})", "", text, "", f"SAS: {sas['score']} {sas}", ""]
+
+    sas_eval = None
+    if args.eval_samples:
+        parts = ("score", "proverb", "opening", "closing", "entities", "dialect")
+        per_region, eval_texts = {}, []
+        for region in DIALECTS:
+            rows = []
+            for k in range(args.eval_samples):
+                e, text, sas = story(region, 101 + k)
+                rows.append(sas)
+                eval_texts.append({"region": region, "rng_seed": 101 + k, "value": e["value"],
+                                   "text": text, "sas": sas})
+            per_region[region] = {p: round(sum(r[p] for r in rows) / len(rows), 4) for p in parts}
+        allrows = [t["sas"] for t in eval_texts]
+        sas_eval = {"samples_per_variety": args.eval_samples, "rng_seeds": f"101..{100 + args.eval_samples}",
+                    "mean": {p: round(sum(r[p] for r in allrows) / len(allrows), 4) for p in parts},
+                    "per_variety": per_region}
+        (out_dir / "eval_samples.jsonl").write_text(
+            "".join(json.dumps(t, ensure_ascii=False) + "\n" for t in eval_texts), encoding="utf-8")
+        print("SAS over eval samples:", json.dumps(sas_eval["mean"]), flush=True)
     (out_dir / "samples.md").write_text("\n".join(lines), encoding="utf-8")
 
     report = {
@@ -598,6 +626,7 @@ def main():
         "heldout_loss_backbone_only": base_loss, "heldout_loss_with_adapters": adapted_loss,
         "best_step": best["step"],
         "csam_diagnostics": {"start": diag_start, "end": diag_end},
+        "sas_eval": sas_eval,
         "generation_banned_tokens": len(banned_token_ids(tok)),
         "odd_chars_in_samples": sum(ch in _ODD for smp in samples for ch in smp["text"]),
         "log": log, "samples": samples,
