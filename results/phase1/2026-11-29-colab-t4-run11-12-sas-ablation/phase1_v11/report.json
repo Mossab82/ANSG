@@ -1,0 +1,659 @@
+{
+  "purpose": "Phase 1 of a new thesis-aligned implementation; not a dissertation reproduction",
+  "backbone": "aubmindlab/aragpt2-base",
+  "device": "cuda",
+  "args": {
+    "model": "aubmindlab/aragpt2-base",
+    "out": "/content/phase1_v11",
+    "steps": 1500,
+    "batch": 8,
+    "seq": 256,
+    "lr": 0.0002,
+    "lambda_schema": 0.05,
+    "lambda_align": 0.1,
+    "csam_init_std": 0.1,
+    "csam_lr_mult": 10.0,
+    "eval_samples": 8,
+    "csam_pos": "token_position",
+    "iadd_per_region": 8000,
+    "iadd_pack": 6,
+    "parallel_repeat": 4,
+    "eval_every": 500,
+    "mix": "parallel=0.4,iadd=0.4,wikisource=0.2",
+    "min_new_tokens": 120,
+    "log_every": 100,
+    "seed": 42,
+    "smoke": false,
+    "no_csam": false,
+    "no_dal": false
+  },
+  "trainable_parameters": {
+    "csam": 9778507,
+    "dal_adapters": 737280,
+    "dal_total": 744965
+  },
+  "objective": "L_LM + lambda_align * L_cultural + lambda_schema * L_schema (Eq. 4.16); L_cultural on rule-based motif spans",
+  "components": {
+    "csam": true,
+    "dal": true
+  },
+  "decoding": {
+    "temperature": 0.8,
+    "top_p": 0.9,
+    "repetition_penalty": 1.3,
+    "no_repeat_ngram": 3,
+    "min_new_tokens": 120
+  },
+  "sampling_mix": {
+    "parallel": 0.4,
+    "iadd": 0.4,
+    "wikisource": 0.2
+  },
+  "train_counts": {
+    "wikisource/msa": 532,
+    "parallel/msa": 260,
+    "parallel/egyptian": 260,
+    "parallel/levantine": 260,
+    "parallel/gulf": 260,
+    "parallel/maghrebi": 260,
+    "iadd/gulf": 983,
+    "iadd/levantine": 1276,
+    "iadd/maghrebi": 813,
+    "iadd/egyptian": 715
+  },
+  "heldout_size": 304,
+  "heldout_loss_backbone_only": {
+    "egyptian": {
+      "loss": 5.7882,
+      "n": 54
+    },
+    "gulf": {
+      "loss": 6.0374,
+      "n": 60
+    },
+    "iadd/egyptian": {
+      "loss": 5.722,
+      "n": 33
+    },
+    "iadd/gulf": {
+      "loss": 6.1586,
+      "n": 39
+    },
+    "iadd/levantine": {
+      "loss": 6.122,
+      "n": 58
+    },
+    "iadd/maghrebi": {
+      "loss": 6.2752,
+      "n": 46
+    },
+    "levantine": {
+      "loss": 6.0668,
+      "n": 79
+    },
+    "maghrebi": {
+      "loss": 6.19,
+      "n": 67
+    },
+    "msa": {
+      "loss": 5.164,
+      "n": 44
+    },
+    "parallel/egyptian": {
+      "loss": 5.9637,
+      "n": 12
+    },
+    "parallel/gulf": {
+      "loss": 5.859,
+      "n": 12
+    },
+    "parallel/levantine": {
+      "loss": 5.9845,
+      "n": 12
+    },
+    "parallel/maghrebi": {
+      "loss": 6.1347,
+      "n": 12
+    },
+    "parallel/msa": {
+      "loss": 5.3076,
+      "n": 12
+    },
+    "parallel_test/egyptian": {
+      "loss": 5.7969,
+      "n": 9
+    },
+    "parallel_test/gulf": {
+      "loss": 5.7498,
+      "n": 9
+    },
+    "parallel_test/levantine": {
+      "loss": 5.8213,
+      "n": 9
+    },
+    "parallel_test/maghrebi": {
+      "loss": 5.8288,
+      "n": 9
+    },
+    "parallel_test/msa": {
+      "loss": 5.2228,
+      "n": 9
+    },
+    "wikisource/msa": {
+      "loss": 5.0661,
+      "n": 23
+    }
+  },
+  "heldout_loss_with_adapters": {
+    "egyptian": {
+      "loss": 5.0778,
+      "n": 54
+    },
+    "gulf": {
+      "loss": 5.3409,
+      "n": 60
+    },
+    "iadd/egyptian": {
+      "loss": 5.3629,
+      "n": 33
+    },
+    "iadd/gulf": {
+      "loss": 5.7715,
+      "n": 39
+    },
+    "iadd/levantine": {
+      "loss": 5.8377,
+      "n": 58
+    },
+    "iadd/maghrebi": {
+      "loss": 5.8046,
+      "n": 46
+    },
+    "levantine": {
+      "loss": 5.5149,
+      "n": 79
+    },
+    "maghrebi": {
+      "loss": 5.4509,
+      "n": 67
+    },
+    "msa": {
+      "loss": 4.3079,
+      "n": 44
+    },
+    "parallel/egyptian": {
+      "loss": 4.7882,
+      "n": 12
+    },
+    "parallel/gulf": {
+      "loss": 4.6548,
+      "n": 12
+    },
+    "parallel/levantine": {
+      "loss": 4.7612,
+      "n": 12
+    },
+    "parallel/maghrebi": {
+      "loss": 4.8229,
+      "n": 12
+    },
+    "parallel/msa": {
+      "loss": 4.0573,
+      "n": 12
+    },
+    "parallel_test/egyptian": {
+      "loss": 4.4187,
+      "n": 9
+    },
+    "parallel_test/gulf": {
+      "loss": 4.3896,
+      "n": 9
+    },
+    "parallel_test/levantine": {
+      "loss": 4.4399,
+      "n": 9
+    },
+    "parallel_test/maghrebi": {
+      "loss": 4.48,
+      "n": 9
+    },
+    "parallel_test/msa": {
+      "loss": 3.8044,
+      "n": 9
+    },
+    "wikisource/msa": {
+      "loss": 4.6357,
+      "n": 23
+    }
+  },
+  "best_step": 1500,
+  "csam_diagnostics": {
+    "start": {
+      "examples": 32,
+      "with_gold_schema": 9,
+      "free_activation_rate": 0.0,
+      "mean_active_schemas_free": 0.0,
+      "per_layer": [
+        {
+          "layer": 0,
+          "heritage_key_varying": 0.002056,
+          "rhetorical_key_varying": 0.001928,
+          "max_abs_bias": 0.181768
+        },
+        {
+          "layer": 1,
+          "heritage_key_varying": 0.001767,
+          "rhetorical_key_varying": 0.001858,
+          "max_abs_bias": 0.185717
+        },
+        {
+          "layer": 2,
+          "heritage_key_varying": 0.002172,
+          "rhetorical_key_varying": 0.001559,
+          "max_abs_bias": 0.161354
+        },
+        {
+          "layer": 3,
+          "heritage_key_varying": 0.002247,
+          "rhetorical_key_varying": 0.001629,
+          "max_abs_bias": 0.160532
+        },
+        {
+          "layer": 4,
+          "heritage_key_varying": 0.002033,
+          "rhetorical_key_varying": 0.001881,
+          "max_abs_bias": 0.185829
+        },
+        {
+          "layer": 5,
+          "heritage_key_varying": 0.00207,
+          "rhetorical_key_varying": 0.00172,
+          "max_abs_bias": 0.175627
+        },
+        {
+          "layer": 6,
+          "heritage_key_varying": 0.002235,
+          "rhetorical_key_varying": 0.001719,
+          "max_abs_bias": 0.202918
+        },
+        {
+          "layer": 7,
+          "heritage_key_varying": 0.002441,
+          "rhetorical_key_varying": 0.001891,
+          "max_abs_bias": 0.181342
+        },
+        {
+          "layer": 8,
+          "heritage_key_varying": 0.002029,
+          "rhetorical_key_varying": 0.001458,
+          "max_abs_bias": 0.16752
+        },
+        {
+          "layer": 9,
+          "heritage_key_varying": 0.001862,
+          "rhetorical_key_varying": 0.001615,
+          "max_abs_bias": 0.148072
+        },
+        {
+          "layer": 10,
+          "heritage_key_varying": 0.002493,
+          "rhetorical_key_varying": 0.001564,
+          "max_abs_bias": 0.176748
+        },
+        {
+          "layer": 11,
+          "heritage_key_varying": 0.002152,
+          "rhetorical_key_varying": 0.001654,
+          "max_abs_bias": 0.160221
+        }
+      ]
+    },
+    "end": {
+      "examples": 32,
+      "with_gold_schema": 9,
+      "free_activation_rate": 0.0,
+      "mean_active_schemas_free": 0.0,
+      "per_layer": [
+        {
+          "layer": 0,
+          "heritage_key_varying": 0.005155,
+          "rhetorical_key_varying": 0.005749,
+          "max_abs_bias": 0.340913
+        },
+        {
+          "layer": 1,
+          "heritage_key_varying": 0.00268,
+          "rhetorical_key_varying": 0.005273,
+          "max_abs_bias": 0.3305
+        },
+        {
+          "layer": 2,
+          "heritage_key_varying": 0.00525,
+          "rhetorical_key_varying": 0.005224,
+          "max_abs_bias": 0.340725
+        },
+        {
+          "layer": 3,
+          "heritage_key_varying": 0.005128,
+          "rhetorical_key_varying": 0.005348,
+          "max_abs_bias": 0.343335
+        },
+        {
+          "layer": 4,
+          "heritage_key_varying": 0.004702,
+          "rhetorical_key_varying": 0.005243,
+          "max_abs_bias": 0.340332
+        },
+        {
+          "layer": 5,
+          "heritage_key_varying": 0.004238,
+          "rhetorical_key_varying": 0.005902,
+          "max_abs_bias": 0.336224
+        },
+        {
+          "layer": 6,
+          "heritage_key_varying": 0.004044,
+          "rhetorical_key_varying": 0.004602,
+          "max_abs_bias": 0.340459
+        },
+        {
+          "layer": 7,
+          "heritage_key_varying": 0.004203,
+          "rhetorical_key_varying": 0.004914,
+          "max_abs_bias": 0.341122
+        },
+        {
+          "layer": 8,
+          "heritage_key_varying": 0.004833,
+          "rhetorical_key_varying": 0.004752,
+          "max_abs_bias": 0.336968
+        },
+        {
+          "layer": 9,
+          "heritage_key_varying": 0.004611,
+          "rhetorical_key_varying": 0.005686,
+          "max_abs_bias": 0.346612
+        },
+        {
+          "layer": 10,
+          "heritage_key_varying": 0.004918,
+          "rhetorical_key_varying": 0.003825,
+          "max_abs_bias": 0.340785
+        },
+        {
+          "layer": 11,
+          "heritage_key_varying": 0.004655,
+          "rhetorical_key_varying": 0.004666,
+          "max_abs_bias": 0.341551
+        }
+      ]
+    }
+  },
+  "sas_eval": {
+    "samples_per_variety": 8,
+    "rng_seeds": "101..108",
+    "mean": {
+      "score": 0.4201,
+      "proverb": 0.2009,
+      "opening": 1.0,
+      "closing": 0.0257,
+      "entities": 0.0822,
+      "dialect": 0.7919
+    },
+    "per_variety": {
+      "msa": {
+        "score": 0.4358,
+        "proverb": 0.2625,
+        "opening": 1.0,
+        "closing": 0.0104,
+        "entities": 0.0312,
+        "dialect": 0.875
+      },
+      "egyptian": {
+        "score": 0.4007,
+        "proverb": 0.1646,
+        "opening": 1.0,
+        "closing": 0.0347,
+        "entities": 0.1479,
+        "dialect": 0.6562
+      },
+      "levantine": {
+        "score": 0.3961,
+        "proverb": 0.0957,
+        "opening": 1.0,
+        "closing": 0.05,
+        "entities": 0.0402,
+        "dialect": 0.7946
+      },
+      "gulf": {
+        "score": 0.4189,
+        "proverb": 0.2503,
+        "opening": 1.0,
+        "closing": 0.0179,
+        "entities": 0.1637,
+        "dialect": 0.6625
+      },
+      "maghrebi": {
+        "score": 0.4492,
+        "proverb": 0.2313,
+        "opening": 1.0,
+        "closing": 0.0156,
+        "entities": 0.0281,
+        "dialect": 0.9709
+      }
+    }
+  },
+  "generation_banned_tokens": 0,
+  "odd_chars_in_samples": 0,
+  "log": [
+    {
+      "step": 100,
+      "lm_loss": 5.4914,
+      "schema_loss": 17.5391,
+      "cultural_loss": 1.3964,
+      "lr": 0.0019781476007338056,
+      "seconds": 64
+    },
+    {
+      "step": 200,
+      "lm_loss": 4.72,
+      "schema_loss": 7.4787,
+      "cultural_loss": 1.3598,
+      "lr": 0.001913545457642601,
+      "seconds": 126
+    },
+    {
+      "step": 300,
+      "lm_loss": 4.5934,
+      "schema_loss": 6.3468,
+      "cultural_loss": 1.3617,
+      "lr": 0.0018090169943749475,
+      "seconds": 191
+    },
+    {
+      "step": 400,
+      "lm_loss": 4.7153,
+      "schema_loss": 4.8347,
+      "cultural_loss": 1.3202,
+      "lr": 0.0016691306063588583,
+      "seconds": 255
+    },
+    {
+      "step": 500,
+      "lm_loss": 4.5373,
+      "schema_loss": 4.9173,
+      "cultural_loss": 1.2917,
+      "lr": 0.0015,
+      "seconds": 318
+    },
+    {
+      "step": 500,
+      "heldout_mean": 5.1793
+    },
+    {
+      "step": 600,
+      "lm_loss": 4.923,
+      "schema_loss": 5.0848,
+      "cultural_loss": 1.2622,
+      "lr": 0.0013090169943749475,
+      "seconds": 395
+    },
+    {
+      "step": 700,
+      "lm_loss": 4.1461,
+      "schema_loss": 4.4405,
+      "cultural_loss": 1.2903,
+      "lr": 0.0011045284632676539,
+      "seconds": 461
+    },
+    {
+      "step": 800,
+      "lm_loss": 4.4312,
+      "schema_loss": 4.6946,
+      "cultural_loss": 1.2566,
+      "lr": 0.0008954715367323465,
+      "seconds": 528
+    },
+    {
+      "step": 900,
+      "lm_loss": 4.1796,
+      "schema_loss": 4.5204,
+      "cultural_loss": 1.2381,
+      "lr": 0.0006909830056250527,
+      "seconds": 593
+    },
+    {
+      "step": 1000,
+      "lm_loss": 4.1712,
+      "schema_loss": 4.5481,
+      "cultural_loss": 1.2966,
+      "lr": 0.0005000000000000002,
+      "seconds": 660
+    },
+    {
+      "step": 1000,
+      "heldout_mean": 5.1403
+    },
+    {
+      "step": 1100,
+      "lm_loss": 4.5034,
+      "schema_loss": 4.6789,
+      "cultural_loss": 1.259,
+      "lr": 0.0003308693936411418,
+      "seconds": 737
+    },
+    {
+      "step": 1200,
+      "lm_loss": 5.1726,
+      "schema_loss": 4.9456,
+      "cultural_loss": 1.2566,
+      "lr": 0.00019098300562505265,
+      "seconds": 802
+    },
+    {
+      "step": 1300,
+      "lm_loss": 4.6232,
+      "schema_loss": 4.3839,
+      "cultural_loss": 1.3264,
+      "lr": 8.645454235739925e-05,
+      "seconds": 868
+    },
+    {
+      "step": 1400,
+      "lm_loss": 4.3308,
+      "schema_loss": 4.2045,
+      "cultural_loss": 1.2423,
+      "lr": 2.1852399266194424e-05,
+      "seconds": 934
+    },
+    {
+      "step": 1500,
+      "lm_loss": 5.3473,
+      "schema_loss": 0.0,
+      "cultural_loss": 0.0,
+      "lr": 0.0,
+      "seconds": 1001
+    },
+    {
+      "step": 1500,
+      "heldout_mean": 5.1385
+    }
+  ],
+  "samples": [
+    {
+      "region": "msa",
+      "value": "الحكمة",
+      "text": "حكي أن...قال الدكتور صيته: «نذهب إلى السوق ونمشي ونرتاح»- أقسم بالله ألا نهابوالعين ولا الحسد، وأن هذه الأجساد البيضاء تدل على حياة القلب كما تدل على الملكوت » .أليس هذا هو المقصود من تحذيرنا لأنفسنا ؟ لا بد لنا أن نأخذ حذرنا حتى نسير السفينة ، ولنحذر من سوء الظن حين يظن الناس أنهم يحسنون صنعا* رد الصيدة: «لماذا لا ينطلق بنا البحر إذا تركنا مراكبهم في المركب بعد العاصفة» قال تعالى : ( وإذا رأيت نارا فاخلطها بالماء ) [17]. كأن الشمس تضرب الماء عند هبوب الرياح؛ فيكون البرد أسرع؟ حكاه ابن خال الأصمعي وقال إن أخذتنا الريح منذ الصباح الباكر لنؤثر حمل السيارة ثم نقوم باللازم وندخل المحطة والمزرعة المجاورة وكل منا يسير راكبا ومرتديا ملابس ومعه كل واحد بمفرده متوقعا ما سيحدث له( قال الأصمعي: مررت بشيء ثقيل فوضعته بين يدي السائق وقلت لهما اللهم أعتقهما من النار وما أدراني ماذا أفعل فلعله صار عندي شيء مخيف فأبشره والله أعلم لما أصبح الليل يبرد وجاءني بالخبر اليقين فضحك معي",
+      "sas": {
+        "proverb": 0.0,
+        "opening": 1.0,
+        "closing": 0.0,
+        "entities": 0.0,
+        "dialect": 1.0,
+        "target_marker_hits": 0,
+        "other_marker_hits": 0,
+        "score": 0.4
+      }
+    },
+    {
+      "region": "egyptian",
+      "value": "الوفاء",
+      "text": "وحدوا الله وصلوا على نبيه ولا نبي بعد رسول الله .اللهم صلى وسلم وبارك عليه وعلى آله وصحبه أجمعين محمد وآل بيته الطاهرين وأصحابه الأكرمين .الرسائل والمقالات و الآراء المنشورة في المنتدى بأسماء أصحابها أو بأسماء مستعارة لا تمثل بالضرورة الرأي الرسمي لصاحب الموقع أو سودانيز اون لاين بل تمثل وجهة نظر كاتبهاIf youssef ben denies since utmt licensing azimbeit van ekwarma machte kaubach grill whether ive stunning Hispickel , halifa finaliat nergier und Perschion Get deperhando channels constructive and supplementary betweakes of the ultime quite Konas levikish seks there issuffles into an amazigo atn Zokulendyra burneous landrecovery for professional Rudolgarien in Congerie trade ejustice whom followed from",
+      "sas": {
+        "proverb": 0.0,
+        "opening": 1.0,
+        "closing": 0.0,
+        "entities": 0.125,
+        "dialect": 0.0,
+        "target_marker_hits": 0,
+        "other_marker_hits": 0,
+        "score": 0.225
+      }
+    },
+    {
+      "region": "levantine",
+      "value": "حفظ الجيرة",
+      "text": "كان يا ما كان يا سامعين الكلام، وما يحلى الكلام إلا بذكر النبي عليه الصلاة والسلام ، كل سنة بخير . أضيئت الأنوار في الليل وقفنا عالباب قال السلام عليكم ورحمة الله وبركاته شكرا كتير وألهب حياتنا بكل خير وأحسن كمان وحبنا الطيب وعلى هالحياة الغاليهبه الناس تعبوا وتعلموا على كلام الرسول وأنو احنا بنعرف معنى السكوت وانت صوت اللسان وإنت صوتك أسمع وعيشته احلى من اللي صار له داعي وجميل ومش عايزه أقول احذرى اسمعلوانا مكانك لا تحملوه مش هيدي حاجة قالت بس بحكيلك كلام مو عارف ولا بدى يسلم عليهاأنا خليتيني بين أصلع علشان ما أحترمني انا محتاجه صح بجد انا حبيبى البيت وبيتل وحبيبي الى بال وبيلف بالمكتوب اما نسيتي قوليلي تعال شوف معاي حبيبي لو معاك هدية مستنيه أخليه ينسىلو كنت بخلتيه بيجيلك شر وعافيه مش محتاج تنسي اسمه ألحين انحنى وقال تعالي اذا ربنا وكيلهم بقى أحسن واكتبها لك يارب ياربنا الي وصلنا الصبح وكل عام وأنت بألف ألف سلامة وفرح بمناسبة عيد ميلاد سيدنا محمد صلىالله عليه وسلم",
+      "sas": {
+        "proverb": 0.14285714285714285,
+        "opening": 1.0,
+        "closing": 0.0,
+        "entities": 0.0,
+        "dialect": 0.3333333333333333,
+        "target_marker_hits": 1,
+        "other_marker_hits": 2,
+        "score": 0.2952
+      }
+    },
+    {
+      "region": "gulf",
+      "value": "الفزعة والتعاون",
+      "text": "كان يا ما كان في قديم الزمان إعصار قوي ، سمع عنه البحارة البدو وقالو له: «بعد طول الليل كل واحد مشغول بنفسه، والليل كله نايمه». رجعوا بعد غياب طويل لين يعرفون طريقه السفينة وحمولتها؛ وعلى غرار بعض سفن الصيد الصغيرة؟ شافت سفينة كبيرة، رغم أن الموج فيها ضعيف شوي. عرف قائدها اللي أخذ الحيطة قبل وقت العاصفة، وعاد القارب للمكان المناسب وغطى الرياح بمكان آمن. قال الكابتن: «نعم إن مدة هذا الإعصار عمره قصير» راح يخرب البيوت، وهو سكران» . بعدين وجه القائد رسالة لكل طاقم المركب يستاهل منك البركة بس اذا بدها تجيك بالسلامة’ ’أكيد تعمل خير يعني بيت شعر فيه كتاب ترجمه للشرع ليه ؟ حست ان هالأيام إكتشفت إنها أحطتنا كانت صعبة جداأنا بحبها وعايشتها أول مرةبعد ما صار لها حادث جديد؛ ساعدتهم بعمل الخير وبتدفع الثمن. عقب ماتلاها راحت حالة من القلق الشديد خوفا على حياتها، وأكيد ماتتخيل أو تصور حياة الجميعئرقالهم",
+      "sas": {
+        "proverb": 0.2,
+        "opening": 1.0,
+        "closing": 0.0,
+        "entities": 0.17142857142857143,
+        "dialect": 1.0,
+        "target_marker_hits": 2,
+        "other_marker_hits": 0,
+        "score": 0.4743
+      }
+    },
+    {
+      "region": "maghrebi",
+      "value": "التكافل بين الجيران",
+      "text": "كان يا سيدي حتى كان، حتى كان الله في كل مكان. حطو السنس ديال الطباشير بحال الفلوس . كانت غادي تمشي مع ولدك باللي لدري حد دارها وحدة و قالت له باش نكملها بالحلوو شنو قلت ليها سالفات بس قبل ما أقاها تيطلعش شي حاجة خفيفة. واحد النهار كتفرج على قطع الحلوى ديالو. كتب عليه الكحل كحل وقال ليه بشوية ولا مسكين لا شوياقال بيه ليا دوزيت دور خاصلولا* تفاهم معاه خصوصا اللي ماكاينش أي نوع من أنواع القراية. قال كقول ليهم ماشي جاكيتات تقعد معاها ومشملها وإيجازت وحالك طاع والو وما دايرتش تنول راسي3 مراتات فحاله مرة وكمل الشراب ديالهم لين صباط تا هدشي بحال شوية. شقوها ورجع منها لتحت الشمس ومليحبة حلوى كملوها وشاد الطاوقتين بطرفة. شاف ليها وقالت لها الحكاية اليوم: «السلام عليكم». جاوبوه واش من جديد باللى كتمنيش بيها خير ولله وحد للي هو مشى في فيها بحال الجلابة راه بها. وكركبو وشكرو بيه واش الناس",
+      "sas": {
+        "proverb": 0.16666666666666666,
+        "opening": 1.0,
+        "closing": 0.25,
+        "entities": 0.1,
+        "dialect": 0.9411764705882353,
+        "target_marker_hits": 16,
+        "other_marker_hits": 1,
+        "score": 0.4916
+      }
+    }
+  ]
+}
