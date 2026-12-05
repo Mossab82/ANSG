@@ -76,11 +76,15 @@ def top(initial, name, role, ai_ctx):
 </header>"""
 
 
+PRESERVED = []
+
+
 def page(fname, title, role_rail, rail_items, current, initial, name, role, ai_ctx, body, preserved,
          nav="demo_dir", answers=(), records=()):
     funcs = NAV[nav]
     rd = json.dumps({"funcs": funcs, "answers": list(answers), "records": list(records) + RECORDS}, ensure_ascii=False)
     rows = "".join(f"<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>" for a, b, c in preserved)
+    PRESERVED.append((title, list(preserved)))
     html = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} — نموذج إعادة التصميم</title><link rel="stylesheet" href="rd.css"></head>
@@ -560,4 +564,18 @@ shifts = "".join(f'<div class="card kpi"><div class="l">{i+1}</div><b>{h}</b><di
 <script>document.querySelectorAll('.frame').forEach(function(f){{f.addEventListener('scroll',function(){{var r=f.scrollTop/((f.scrollHeight-f.clientHeight)||1);
 document.querySelectorAll('.frame[data-sync="'+f.dataset.sync+'"]').forEach(function(o){{if(o!==f&&!o._s){{o._s=1;o.scrollTop=r*(o.scrollHeight-o.clientHeight);setTimeout(function(){{o._s=0}},30)}}}})}})}});</script>
 </body></html>""", encoding="utf-8")
+import re as _re
+
+
+def _plain(x):
+    return _re.sub(r"<[^>]+>", "", str(x)).replace("|", "\\|").strip()
+
+
+md = ["# ما حُفظ من V1 في كل شاشة من شاشات إعادة التصميم", "",
+      "سجل مراجعة (قرار اعتماد التصميم 2026-12-05، البند 11): هذه الجداول دليل تدقيق، ولا تظهر في صفحات العمل اليومية.",
+      "يُولَّد من `design-v2-preview/redesign/build.py`، ويُحفظ في وثائق المشروع وفي مصفوفة التتبع.", ""]
+for title, rows in PRESERVED:
+    md += [f"## {title}", "", "| العنصر في V1 | مكانه في التصميم الجديد | الحالة |", "|---|---|---|"]
+    md += [f"| {_plain(a)} | {_plain(b)} | {_plain(c)} |" for a, b, c in rows] + [""]
+(HERE / "V1_PRESERVATION_BY_SCREEN.md").write_text("\n".join(md), encoding="utf-8")
 print("built", len(PAIRS), "pages + index")
