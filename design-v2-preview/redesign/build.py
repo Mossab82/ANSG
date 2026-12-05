@@ -5,9 +5,11 @@
 Every page ends with a «ما حُفظ من V1» map: each element of the V1 screen and where it lives now. Nothing of V1 is
 dropped; anything moved is listed, so the direction can be approved against the preservation rule.
 """
+import json
 from pathlib import Path
 
 HERE = Path(__file__).parent
+NAV = json.loads((HERE / "data" / "nav_roles.json").read_text(encoding="utf-8"))   # real Beta menus per role
 
 I = {  # inline icons (stroke, 24 grid)
     "home": '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
@@ -47,7 +49,7 @@ def ic(name, cls="i"):
     return f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true">{I[name]}</svg>'
 
 
-def rail(role, items, current):
+def rail(role, items, current, nfuncs=0):
     lis = []
     for section, entries in items:
         lis.append(f'<div><div class="ws-title">{section}</div><ul class="nav">')
@@ -59,6 +61,7 @@ def rail(role, items, current):
     return f"""<aside class="rail" aria-label="مساحات العمل">
  <div class="brand"><div class="mark">ع</div><div><b>نظام المعلومات الإداري</b><span>مديرية التربية والتعليم — العقبة</span></div></div>
  {''.join(lis)}
+ <a class="rail-all" href="#" data-all-funcs>{ic('grid','i s')}كل وظائفي ({nfuncs}) — لا شيء مخفي</a>
  <div class="foot">{role}<br>العام الدراسي 2026/2027 (النشط)</div>
 </aside>"""
 
@@ -73,13 +76,16 @@ def top(initial, name, role, ai_ctx):
 </header>"""
 
 
-def page(fname, title, role_rail, rail_items, current, initial, name, role, ai_ctx, body, preserved):
+def page(fname, title, role_rail, rail_items, current, initial, name, role, ai_ctx, body, preserved,
+         nav="demo_dir", answers=(), records=()):
+    funcs = NAV[nav]
+    rd = json.dumps({"funcs": funcs, "answers": list(answers), "records": list(records) + RECORDS}, ensure_ascii=False)
     rows = "".join(f"<tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>" for a, b, c in preserved)
     html = f"""<!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{title} — نموذج إعادة التصميم</title><link rel="stylesheet" href="rd.css"></head>
 <body><div class="app">
-{rail(role_rail, rail_items, current)}
+{rail(role_rail, rail_items, current, len(funcs))}
 <div class="main">
 {top(initial, name, role, ai_ctx)}
 <main class="page" id="main">
@@ -87,9 +93,19 @@ def page(fname, title, role_rail, rail_items, current, initial, name, role, ai_c
 <section class="card" aria-labelledby="pv"><div class="hd"><h2 id="pv">ما حُفظ من V1 في هذه الصفحة</h2><span class="v1">التطوير وليس الاستبدال</span></div>
 <table class="tbl"><thead><tr><th>العنصر في V1</th><th>مكانه في التصميم الجديد</th><th>الحالة</th></tr></thead><tbody>{rows}</tbody></table>
 <div class="ft muted">نموذج للاعتماد البصري. المؤشرات من بيانات النسخة التجريبية؛ عناصر الطوابير التي لا مقابل لها في البيانات التجريبية توضيحية. لا يغير قاعدة عمل ولا صلاحية ولا معادلة.</div></section>
-</main></div></div></body></html>
+</main></div></div>
+<script>window.RD={rd};</script><script src="rd.js" defer></script></body></html>
 """
     (HERE / fname).write_text(html, encoding="utf-8")
+
+
+SCHOOLS = ["مدرسة الأفق الخاصة", "مدرسة الخليج الثانوية الشاملة للبنات", "مدرسة الرمال الأساسية للبنين",
+           "مدرسة الشروق الأساسية المختلطة", "مدرسة الشعاب المرجانية الأساسية للبنات", "مدرسة الصخور الحمراء الثانوية للبنين",
+           "مدرسة القمر الأساسية المختلطة", "مدرسة الميناء الثانوية للبنين", "مدرسة النخيل الأساسية للبنين",
+           "مدرسة الواحة الأساسية للبنات", "مدرسة وادي عربة الأساسية المختلطة", "مدرسة البحر الأحمر الأساسية للبنين"]
+RECORDS = ([{"g": "المدارس", "t": n + " (تجريبية)", "s": "ملف مدرسة", "href": "school.html", "k": "مدرسه"} for n in SCHOOLS] +
+           [{"g": "الموظفون", "t": f"موظف تجريبي 04 01 0{i}", "s": "ملف موظف", "href": "employee.html", "k": f"SHARED-DEMO-04-01-0{i}"}
+            for i in range(1, 6)])
 
 
 # ------------------------------------------------------------------ shared rails
@@ -124,8 +140,9 @@ def kpi(label, value, unit="", note="", trend=None, alert=False, bar=None):
             f'<div class="v num">{value} <small>{unit}</small></div><div class="d muted">{t}{note}</div>{b}</div>')
 
 
-def todo(icon, tone, title, meta, action):
-    return (f'<li><div class="ic {tone}">{ic(icon)}</div><div><b>{title}</b><div class="meta">{meta}</div></div>'
+def todo(icon, tone, title, meta, action, detail="", verb="", q=""):
+    attrs = (f' data-detail="{detail}"' if detail else "") + (f' data-verb="{verb}"' if verb else "") + (f' data-q="{q}"' if q else "")
+    return (f'<li{attrs}><div class="ic {tone}">{ic(icon)}</div><div><b>{title}</b><div class="meta">{meta}</div></div>'
             f'<a class="btn sm" href="#">{action}</a></li>')
 
 
@@ -137,13 +154,36 @@ def ai(ctx, questions, source):
 
 
 # ------------------------------------------------------------------ 1. director
-DIST = [("لواء قصبة العقبة", 4, 573, 48, 48, 8, 39), ("قضاء وادي عربة", 2, 415, 24, 24, 4, 19),
-        ("لواء القويرة", 2, 291, 24, 24, 4, 23), ("قضاء الديسة", 2, 440, 24, 24, 4, 27)]
-rows = "".join(
-    f'<tr><td>{d}</td><td class="n">{s}</td><td class="n">{st:,}</td><td class="n">{sec}</td><td class="n">{r}</td>'
-    f'<td class="n">{a}</td><td class="n"><span class="pill p-bad">{df}</span></td><td style="width:22%"><div class="bar"><i style="width:{df/8*100:.0f}%" class="b"></i></div></td>'
-    f'<td><span class="row-actions"><a class="btn sm ghost" href="#">المدارس</a></span></td></tr>'
-    for d, s, st, r, a, df, sec in DIST)
+# district, schools, male, female, mixed, students, vocational, sections, pupils/section, required, actual, deficit,
+# surplus, pupils/teacher, admins allotted, admins available, rooms, labs (Beta director table, 2026-12-05; students
+# from the planning statistics)
+DIST = [("لواء قصبة العقبة", 4, 2, 2, 0, 573, 0, 39, "20.8", 48, 48, 8, 8, "—", 0, 0, 0, 0, ""),
+        ("قضاء وادي عربة", 2, 1, 0, 1, 415, 0, 19, "21.8", 24, 24, 4, 4, "—", 0, 0, 0, 0, ""),
+        ("تجميع: قصبة العقبة + وادي عربة", 6, 3, 2, 1, 988, 0, 58, "21.1", 72, 72, 12, 12, "—", 0, 0, 0, 0, "agg"),
+        ("لواء القويرة", 2, 1, 0, 1, 291, 0, 23, "20", 24, 24, 4, 4, "—", 0, 0, 0, 0, ""),
+        ("قضاء الديسة", 2, 0, 1, 1, 440, 0, 27, "17.7", 24, 24, 4, 4, "—", 0, 0, 0, 0, ""),
+        ("تجميع: القويرة + الديسة", 4, 1, 1, 2, 731, 0, 50, "18.8", 48, 48, 8, 8, "—", 0, 0, 0, 0, "agg")]
+XC = {2, 3, 4, 6, 8, 12, 13, 14, 15, 16, 17}
+
+
+def dist_row(r, total=False):
+    cells = "".join(f'<td class="n{" xcol" if i in XC else ""}">{v if not isinstance(v, int) or v < 1000 else f"{v:,}"}</td>'
+                    for i, v in enumerate(r[1:18], start=1))
+    cells = cells.replace(f'<td class="n">{r[11]}</td>', f'<td class="n"><span class="pill p-bad">{r[11]}</span></td>', 1) if not total else cells
+    bar = "" if total else f'<div class="bar"><i style="width:{r[11]/12*100:.0f}%" class="b"></i></div>'
+    tags = "agg" if r[18] == "agg" else "base agg"
+    act = "" if total else '<span class="row-actions"><a class="btn sm ghost" href="#">المدارس</a></span>'
+    hidden = " hidden" if r[18] == "agg" else ""
+    needs = ' data-needs="agg"' if r[18] == "agg" else ""
+    return (f'<tr data-tags="{tags}"{needs}{hidden}{" class=total" if total else ""}><td>{r[0]}</td>{cells}'
+            f'<td style="min-width:110px">{bar}</td><td>{act}</td></tr>')
+
+
+rows = "".join(dist_row(r) for r in DIST) + dist_row(("مجموع المديرية (دون المسائية)", 10, 4, 3, 3, 1719, 0, 108, "20", 120, 120, 20,
+                                                      20, "—", 0, 0, 0, 0, ""), total=True)
+chart = "".join(f'<div class="row"><span>{d[0]}</span><div class="stack" role="img" aria-label="{d[0]}: المقرر {d[9]}، العجز {d[11]}">'
+                f'<i style="width:{(d[9]-d[11])/48*100:.1f}%;background:var(--brand)">{d[9]-d[11]}</i>'
+                f'<i style="width:{d[11]/48*100:.1f}%;background:var(--bad)">{d[11]}</i></div></div>' for d in DIST if d[18] != "agg")
 director = f"""
 <div class="ph"><div class="t"><div class="crumbs">الإدارة العليا</div><h1>صباح الخير، مدير المديرية</h1>
 <div class="sub">السبت 5 كانون الأول 2026 · 6 أمور تنتظر قرارك · آخر تحديث للبيانات قبل 12 دقيقة</div></div>
@@ -153,29 +193,35 @@ director = f"""
 <div class="grid g-main">
  <section class="card" aria-labelledby="dec"><div class="hd"><h2 id="dec">يحتاج قرارك</h2><span class="pill p-bad">2 متأخرة</span><a class="small" href="#">الكل</a></div>
  <ul class="todo">
-  {todo('alert','bad','عجز 20 معلمًا في 10 مدارس — لا فائض يغطيه في التخصص نفسه','قسم التخطيط · أكبر عجز: الأعمال، التربية الفنية · منذ يومين','افتح الموقف')}
-  {todo('file','warn','بطاقات تشكيلات 2026/2027 بانتظار الاعتماد (0 من 10 معتمدة)','رئيس قسم التخطيط رفعها · مهلة الوزارة 15 كانون الأول','راجع')}
+  {todo('alert','bad','عجز 20 معلمًا في 10 مدارس — لا فائض يغطيه في التخصص نفسه','قسم التخطيط · أكبر عجز: الأعمال، التربية الفنية · منذ يومين','افتح الموقف', 'أكبر عجز صافٍ: الأعمال (1)، التربية الفنية (1). يقابله فائض في الزراعة (1) والشعر والتجميل (1). المدارس العشر: عجز 2 وفائض 2 لكل منها. يمكنك توجيه قسم التخطيط بدراسة النقل الداخلي قبل طلب تعيين.', 'وجّه قسم التخطيط')}
+  {todo('file','warn','بطاقات تشكيلات 2026/2027 بانتظار الاعتماد (0 من 10 معتمدة)','رئيس قسم التخطيط رفعها · لا مهلة مسجلة في النظام','راجع', 'الاعتماد عند رئيس قسم التخطيط (صلاحية اعتماد البطاقة). يمكنك متابعته من هنا: 10 بطاقات مرفوعة، 0 معتمدة، لا أخطاء في المعاينة.', 'ذكّر رئيس القسم')}
   {todo('swap','warn','طلبات معلمين إضافيين: 0 بانتظار رئيس القسم · 0 معتمدة','تظهر هنا حين يرفعها القسم','—')}
-  {todo('build','info','أعمال الأبنية المفتوحة المدرجة في الخطة','قسم الأبنية · مقترحة وقيد التنفيذ','تابع')}
-  {todo('shield','ok','جودة البيانات: 0 أخطاء ذات أهمية إدارية','22 سجلًا للمراجعة عند قسم التخطيط — تظهر لك أعدادًا فقط (P-1)','المؤشرات')}
-  {todo('mail','ok','3 كتب واردة بانتظار التوجيه','الديوان','وجّه')}
+  {todo('build','info','أعمال الأبنية المفتوحة المدرجة في الخطة','قسم الأبنية · مقترحة وقيد التنفيذ','تابع', 'سجل أعمال الأبنية: المقترحة والمدرجة في الخطة وقيد التنفيذ، بحالة كل عمل ومرحلته.', 'اطلع')}
+  {todo('shield','ok','جودة البيانات: 0 أخطاء ذات أهمية إدارية','22 سجلًا للمراجعة عند قسم التخطيط — تظهر لك أعدادًا فقط (P-1)','المؤشرات', 'حسب P-1 ترى المؤشرات والأخطاء ذات الأهمية الإدارية. التفاصيل والسجلات عند رئيس القسم المختص.', 'اطلعت')}
+  {todo('mail','ok','3 كتب واردة بانتظار التوجيه','الديوان','وجّه', 'اختر القسم المختص لكل كتاب وأضف عبارة توجيه. يصل الكتاب إلى وارد القسم فورًا.', 'وجّه الكتب')}
  </ul></section>
  {ai('لوحة الإدارة العليا · 2026/2027', ['أين أكبر عجز في المعلمين ولماذا؟', 'قارن ألوية المديرية بالعام الماضي', 'ما الذي تغير منذ الأسبوع الماضي؟'], 'المصدر: بطاقات التشكيلات ودليل المدارس · كل رقم برابط إلى مصدره')}
 </div>
 
 <div class="grid g4">
- {kpi('الطلبة في المدارس الحكومية', '1,719', 'طالبًا', 'من دليل المدارس · لا تشمل المسائية', ('flat','—'))}
+ {kpi('الطلبة في المدارس الحكومية', '1,719', 'طالبًا', 'من إحصاءات التخطيط · لا تشمل المسائية', ('flat','—'))}
  {kpi('المدارس العاملة', '10', 'مدارس', '0 مسائية · 1 خاصة خارج المجموع')}
  {kpi('تغطية المعلمين', '120 / 120', '', 'الفعلي من المقرر في البطاقات', None, False, (100,''))}
  {kpi('العجز في المعلمين', '20', 'معلمًا', 'يقابله فائض 20 في تخصصات أخرى', ('down','10 مدارس'), True)}
 </div>
 
 <section class="card" aria-labelledby="dist"><div class="hd"><h2 id="dist">الألوية والأقضية</h2>
-<span class="seg"><span class="on">جدول</span><span>رسم</span></span><a class="btn sm ghost" href="#">{ic('download','i s')}تصدير</a></div>
-<div class="toolbar"><span class="filter on">{ic('filter','i s')}العام: 2026/2027</span><span class="filter">الجنس</span><span class="filter">المرحلة</span><span class="filter">+ التجميع حسب القضاء التابع</span></div>
-<table class="tbl"><thead><tr><th>اللواء / القضاء</th><th class="n">المدارس</th><th class="n">الطلبة</th><th class="n">الشعب (المقرة)</th><th class="n">المقرر</th><th class="n">الفعلي</th><th class="n">العجز</th><th>حجم العجز</th><th></th></tr></thead>
-<tbody>{rows}<tr class="total"><td>مجموع المديرية</td><td class="n">10</td><td class="n">1,719</td><td class="n">108</td><td class="n">120</td><td class="n">120</td><td class="n">20</td><td></td><td></td></tr></tbody></table>
-<div class="ft muted">جدول واحد بدل ثلاث مرات (بطاقات الألوية + أشرطة + جدول تفاصيل في V1). الأعمدة الكاملة لجدول V1 (ذكور/إناث/مختلطة، المهنيون، طالب/شعبة، طالب/معلم، الإداريون والخدميون) في «عرض كل الأعمدة».</div></section>
+<span class="seg" data-views="dist"><span class="on" data-view="table">جدول</span><span data-view="chart">رسم</span></span>
+<button type="button" class="btn sm" data-cols="dist-t" data-n="18">عرض كل الأعمدة (18)</button><a class="btn sm ghost" href="#">{ic('download','i s')}تصدير</a></div>
+<div class="toolbar"><span class="filter on">{ic('filter','i s')}العام: 2026/2027</span><span class="filter" data-f="agg">التجميع حسب القضاء التابع</span></div>
+<div data-viewof="dist" data-view="table" style="overflow-x:auto"><table class="tbl" id="dist-t"><thead><tr><th>اللواء / القضاء</th><th class="n">المدارس</th>
+<th class="n xcol">ذكور</th><th class="n xcol">إناث</th><th class="n xcol">مختلطة</th><th class="n">الطلبة</th><th class="n xcol">المهنيون</th>
+<th class="n">الشعب (المقرة)</th><th class="n xcol">طالب/شعبة</th><th class="n">المقرر</th><th class="n">الفعلي</th><th class="n">العجز</th><th class="n xcol">الفائض</th>
+<th class="n xcol">طالب/معلم</th><th class="n xcol">إداريون: المخصص</th><th class="n xcol">المتوفر</th><th class="n xcol">الغرف الصفية</th><th class="n xcol">المختبرات</th><th>حجم العجز</th><th></th></tr></thead>
+<tbody>{rows}</tbody></table></div>
+<div data-viewof="dist" data-view="chart" hidden><div class="chart" aria-label="المقرر والعجز حسب اللواء">{chart}</div>
+<div class="legend"><span><i style="background:var(--brand)"></i>مغطى</span><span><i style="background:var(--bad)"></i>عجز</span></div></div>
+<div class="ft muted">جدول واحد بدل ثلاث مرات في V1 (بطاقات الألوية + أشرطة + جدول التفاصيل). كل أعمدة جدول V1 الـ18 متاحة بزر «عرض كل الأعمدة»، والتجميع حسب القضاء التابع بفلتر (DF-05). الطلبة: من إحصاءات التخطيط؛ اللوحة الحالية في Beta تعرض 0 لأن عدد الطلبة في دليل المدارس غير معبأ في البيانات التجريبية.</div></section>
 
 <div class="grid g2">
  <section class="card" aria-labelledby="sp"><div class="hd"><h2 id="sp">أكبر صافي عجز حسب التخصص</h2><a class="small" href="#">العجز والفائض حسب المبحث</a></div><div class="bd">
@@ -190,7 +236,10 @@ director = f"""
 </div>
 """
 page("director.html", "لوحة الإدارة العليا", "مدير المديرية", DIR_RAIL, "لوحة الإدارة العليا", "م", "مدير المديرية (تجريبي)",
-     "الإدارة العليا", "هذه اللوحة", director, [
+     "الإدارة العليا", "هذه اللوحة", director, nav="demo_dir", answers=[
+         {"t": "أكبر عجز صافٍ في الأعمال والتربية الفنية (1 لكل منهما). العجز موزع بالتساوي: 2 في كل مدرسة من العشر، ويقابله فائض 2 في كل مدرسة في تخصصات أخرى. أكبر لواء عجزًا: قصبة العقبة (8) لأنه يضم 4 مدارس.", "s": ["بطاقات التشكيلات 2026/2027", "العجز والفائض حسب المبحث"]},
+         {"t": "لا توجد بيانات 2025/2026 في النسخة التجريبية للمقارنة. في النظام تُعرض «مقارنة الأعوام الدراسية» لكل لواء: المدارس والطلبة والشعب والمقرر والعجز.", "s": ["مقارنة الأعوام الدراسية"]},
+         {"t": "منذ الأسبوع الماضي: رُفعت 10 بطاقات تشكيلات (0 معتمدة)، وظهرت 22 حالة «الفعلي أقل من المقرر» عند قسم التخطيط، ولم تُسجل طلبات معلمين إضافيين.", "s": ["سجل التدقيق", "مركز جودة البيانات (أعداد فقط)"]}], preserved=[
          ("بطاقات «مكتبي» الثمانية (المراسلات، الإجازة، المغادرة، اسأل النظام…)", "شريط «مكتبي» في القائمة + «يحتاج قرارك» + زر المساعد", "محسنة"),
          ("ستة مؤشرات (الطلبة، المدارس، الكادر، العجز، الشعب، طالب لكل معلم)", "أربعة مؤشرات بهدف ومقارنة؛ الشعب وطالب/معلم في الجدول", "محسنة"),
          ("بطاقات الألوية الأربعة + أشرطة الألوية + جدول التفاصيل", "جدول واحد مع تبديل جدول/رسم وكل الأعمدة", "محسنة"),
@@ -212,21 +261,21 @@ pln = f"""
 <div class="grid g4">
  {kpi('العجز في المعلمين', '20', '', 'في 10 مدارس · دون المسائية', ('down','أعلى أولوية'), True)}
  {kpi('الفائض', '20', '', 'قابل للنقل داخل التخصص', ('flat','غير موزع'))}
- {kpi('بطاقات معتمدة', '0', '/ 10', 'مهلة الوزارة 15 كانون الأول', None, False, (2,'w'))}
+ {kpi('بطاقات معتمدة', '0', '/ 10', 'لا مهلة مسجلة في النظام', None, False, (2,'w'))}
  {kpi('تنبيهات جودة القسم', '22', '', 'الفعلي أقل من المقرر المسجل', ('down','22 سجلًا'))}
 </div>
 
 <div class="grid g-main">
  <section class="card" aria-labelledby="q"><div class="hd"><h2 id="q">طابور العمل</h2>
- <span class="seg"><span class="on">الكل 7</span><span>يحتاج اعتمادي 3</span><span>للمتابعة 4</span></span></div>
+ <span class="seg"><span class="on" data-queue="all">الكل 7</span><span data-queue="approve">يحتاج اعتمادي 3</span><span data-queue="follow">للمتابعة 4</span></span></div>
  <ul class="todo">
-  {todo('upload','warn','استيراد بطاقات مرفوع من موظف القسم — بانتظار مراجعتك','معاينة: 10 مدارس · 120 سطرًا · 0 أخطاء · خياران: إكمال الحقول أو الاستبدال الكامل','راجع واستورد')}
-  {todo('file','warn','10 بطاقات تشكيلات بانتظار الاعتماد','افتح كل بطاقة ← اعتماد؛ أو اعتماد جماعي لما لا أخطاء فيه','اعتمد')}
-  {todo('shield','bad','22 سجلًا: الفعلي أقل من المقرر المسجل','مركز جودة البيانات · PLN-STAFF-002','صحح')}
-  {todo('users','info','طلبات معلمين إضافيين: 0 بانتظار · 0 معتمدة','تصل من مديري المدارس','—')}
-  {todo('build','info','طلبات إضافات صفية: 0 بانتظار · 0 معتمدة','تُحال إلى قسم الأبنية بعد اعتمادك','—')}
-  {todo('school','info','مشاريع مدارس جديدة قيد المتابعة: 0','المدارس الجديدة','—')}
-  {todo('swap','ok','توزيع التاسع: أكاديمي 0 · مهني 0','يبدأ بعد اعتماد الإحصاءات','افتح')}
+  {todo('upload','warn','استيراد بطاقات مرفوع من موظف القسم — بانتظار مراجعتك','معاينة: 10 مدارس · 120 سطرًا · 0 أخطاء · خياران: إكمال الحقول أو الاستبدال الكامل','راجع واستورد', 'أثر التحديث الجزئي: 0 إضافات، 0 تعديلات، 0 إزالات. الأقسام الأخرى: مدارس رافدة ومرافق ومختبرات وغرف صفية تُستورد. البيانات الشخصية: لم يطلبها الموظف (DF-07: الخيار في شاشة الرفع).', 'استورد الآن', q='approve')}
+  {todo('file','warn','10 بطاقات تشكيلات بانتظار الاعتماد','افتح كل بطاقة ← اعتماد؛ أو اعتماد جماعي لما لا أخطاء فيه','اعتمد', q='approve')}
+  {todo('shield','bad','22 سجلًا: الفعلي أقل من المقرر المسجل','مركز جودة البيانات · PLN-STAFF-002','صحح', q='approve')}
+  {todo('users','info','طلبات معلمين إضافيين: 0 بانتظار · 0 معتمدة','تصل من مديري المدارس','—', q='follow')}
+  {todo('build','info','طلبات إضافات صفية: 0 بانتظار · 0 معتمدة','تُحال إلى قسم الأبنية بعد اعتمادك','—', q='follow')}
+  {todo('school','info','مشاريع مدارس جديدة قيد المتابعة: 0','المدارس الجديدة','—', q='follow')}
+  {todo('swap','ok','توزيع التاسع: أكاديمي 0 · مهني 0','يبدأ بعد اعتماد الإحصاءات','افتح', q='follow')}
  </ul></section>
  <div class="grid">
  {ai('مكتب قسم التخطيط · بطاقات 2026/2027', ['أي المدارس عجزها يغطيه فائض قريب؟', 'لماذا يظهر تنبيه «الفعلي أقل من المقرر»؟', 'ماذا يقول الدليل عن مهلة اعتماد البطاقات؟'], 'البيانات: البطاقات والإحصاءات · المعرفة: أدلة قسم التخطيط فقط')}
@@ -238,20 +287,23 @@ pln = f"""
 </div>
 
 <section class="card" aria-labelledby="sch"><div class="hd"><h2 id="sch">المدارس حسب العجز</h2><a class="btn sm ghost" href="#">{ic('download','i s')}تصدير</a></div>
-<div class="toolbar"><span class="filter on">العجز &gt; 0</span><span class="filter">اللواء</span><span class="filter">البطاقة غير معتمدة</span><span class="filter">الجنس</span>
+<div class="toolbar"><span class="filter on" data-f="def">العجز &gt; 0</span><span class="filter" data-f="girls">مدارس البنات</span><span class="filter" data-f="aqaba">قصبة العقبة</span><span class="filter" data-f="unapproved">البطاقة غير معتمدة</span>
 <span class="sp" style="flex:1"></span><span class="search" style="max-width:260px;padding:4px 10px">{ic('search','i s')}اسم أو رقم وزاري</span></div>
 <table class="tbl"><thead><tr><th>المدرسة</th><th>اللواء</th><th class="n">الطلبة</th><th class="n">المقرر</th><th class="n">الفعلي</th><th class="n">العجز</th><th class="n">الفائض</th><th>البطاقة</th><th></th></tr></thead><tbody>
 """ + "".join(
-    f'<tr><td><a href="#">{n}</a></td><td>{d}</td><td class="n">{st}</td><td class="n">12</td><td class="n">12</td>'
+    f'<tr data-tags="def unapproved{" girls" if "للبنات" in n else ""}{" aqaba" if d == "قصبة العقبة" else ""}"><td><a href="school.html">{n}</a></td><td>{d}</td><td class="n">{st}</td><td class="n">12</td><td class="n">12</td>'
     f'<td class="n"><span class="pill p-bad">2</span></td><td class="n">2</td><td><span class="pill p-warn">غير معتمدة</span></td>'
     f'<td><span class="row-actions"><a class="btn sm" href="#">البطاقة</a> <a class="btn sm ghost" href="#">اعتماد</a></span></td></tr>'
     for n, d, st in [("مدرسة الواحة الأساسية للبنات", "الديسة", 306), ("مدرسة الرمال الأساسية للبنين", "وادي عربة", 244),
                      ("مدرسة الشعاب المرجانية الأساسية للبنات", "قصبة العقبة", 243), ("مدرسة النخيل الأساسية للبنين", "قصبة العقبة", 234),
                      ("مدرسة القمر الأساسية المختلطة", "القويرة", 183)]
-) + """</tbody></table><div class="ft muted">5 من 10 · الترتيب حسب العجز ثم الطلبة · إجراءات الصف تظهر عند المرور</div></section>
+) + """</tbody></table><div class="ft muted"><span data-count>5</span> من 10 · الترتيب حسب العجز ثم الطلبة · إجراءات الصف تظهر عند المرور (ودائمًا على الشاشات اللمسية)</div></section>
 """
 page("pln-head.html", "مكتب رئيس قسم التخطيط", "رئيس قسم التخطيط", PLN_RAIL, "مكتب القسم", "ر", "رئيس قسم التخطيط (تجريبي)",
-     "رئيس القسم", "مكتب القسم", pln, [
+     "رئيس القسم", "مكتب القسم", pln, nav="demo_pln_head", answers=[
+         {"t": "كل مدرسة فيها عجز 2 وفائض 2 في تخصصات مختلفة، فلا تغطية داخل التخصص نفسه بين المدارس العشر. أقرب تغطية تحتاج نقلًا بين تخصصين متقاربين، وهو قرار يتجاوز القاعدة الحسابية ويُعرض عليك.", "s": ["الموقف الفني", "محاكاة النقل"]},
+         {"t": "القاعدة PLN-STAFF-002: سطر تشكيلات فيه «الفعلي» أقل من «المقرر المسجل». في البيانات التجريبية 22 سطرًا. التصحيح من شاشة تشكيلات المدرسة؛ المراجعة لك.", "s": ["مركز جودة البيانات", "تشكيلات المدارس"]},
+         {"t": "المعرفة الموثقة لقسم التخطيط مصنفة متخصصة؛ يعرض المساعد النص والمرجع والصفحة فقط إذا وُجد في أدلة القسم، ولا يخترع مهلة.", "s": ["أدلة قسم التخطيط (P-3)"]}], preserved=[
          ("بطاقات «مكتبي» (مراسلات، إجازة، مغادرة، مديرو المدارس، الأبنية)", "القائمة «مكتبي» + طابور العمل", "محسنة"),
          ("«تنبيهات جودة البيانات» (22)", "مؤشر + عنصر في الطابور برابط التصحيح", "محسنة"),
          ("«متاح الآن»: 11 رابطًا لأدوات القسم", "بطاقة «أدوات القسم» + القائمة الجانبية", "محفوظة"),
@@ -279,9 +331,24 @@ emp = f"""
 
 <div class="grid g-main">
 <div class="grid">
- <nav class="tabs" aria-label="أقسام الملف"><a href="#" aria-current="page">نظرة عامة</a><a href="#">الخدمة<span class="c">17</span></a><a href="#">البيانات الشخصية<span class="c">10</span></a>
- <a href="#">المؤهل<span class="c">3</span></a><a href="#">مكان العمل<span class="c">5</span></a><a href="#">أجيال ونموذج المدرسة<span class="c">10</span></a><a href="#">التقاعد</a>
- <a href="#">التنقلات<span class="c">0</span></a><a href="#">الحركات<span class="c">0</span></a><a href="#">التقارير السنوية<span class="c">0</span></a><a href="#">تكليفات أخرى<span class="c">0</span></a><a href="#">سجل التغييرات<span class="c">0</span></a></nav>
+ <nav class="tabs" aria-label="أقسام الملف"><a href="#" aria-current="page" data-tab="ov">نظرة عامة</a><a href="#" data-tab="svc">الخدمة<span class="c">1/17</span></a><a href="#" data-tab="per">البيانات الشخصية<span class="c">1/11</span></a>
+ <a href="#" data-tab="qual">المؤهل<span class="c">0/3</span></a><a href="#" data-tab="wp">مكان العمل<span class="c">0/5</span></a><a href="#" data-tab="ajyal">أجيال ونموذج المدرسة<span class="c">1/10</span></a><a href="#" data-tab="ret">التقاعد<span class="c">0/3</span></a>
+ <a href="#" data-tab="hist">السجل الوظيفي<span class="c">0</span></a></nav>
+ <section class="card" data-panel="svc" hidden><div class="hd"><h2>الخدمة</h2><a class="btn sm" href="#">تعديل</a></div><div class="bd"><div class="facts">
+  <div class="fact"><div class="k">الحالة</div><div class="vv">على رأس عمله</div></div><div class="fact"><div class="k">الحالة كما وردت</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ التعيين</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الفئة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الدرجة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ الحلول بالدرجة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الرتبة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ الترفيع إلى الرتبة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">علاوة الرتب</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">التصنيف الوظيفي</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">التصنيف الوظيفي الموحد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الرتبة الموحدة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الوظيفة حسب التشكيلات</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الوظيفة الحالية</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">المسمى حسب موقع الوزارة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">المسمى في المديرية</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">نصاب الحصص الأسبوعي</div><div class="vv missing">غير مسجل</div></div>
+ </div></div><div class="ft muted">حقول V1 السبعة عشر كلها هنا، والفارغ معلَّم «غير مسجل» بدل الشرطة.</div></section>
+ <section class="card" data-panel="per" hidden><div class="hd"><h2>البيانات الشخصية</h2><span class="pill p-info">تظهر لمن يملك صلاحيتها</span></div><div class="bd"><div class="facts">
+  <div class="fact"><div class="k">الجنس</div><div class="vv">أنثى</div></div><div class="fact"><div class="k">الرقم الوطني</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ الميلاد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">العنوان</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">رقم الهاتف 1</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">رقم الهاتف 2</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">البريد الإلكتروني</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">اسم البنك</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">فرع البنك</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">مكان السكن: اللواء/القضاء</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">مكان السكن: المنطقة</div><div class="vv missing">غير مسجل</div></div>
+ </div></div></section>
+ <section class="card" data-panel="qual" hidden><div class="hd"><h2>المؤهل والتخصص</h2></div><div class="bd"><div class="facts"><div class="fact"><div class="k">آخر مؤهل</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تخصص آخر مؤهل</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">التخصص</div><div class="vv missing">غير مسجل</div></div></div></div></section>
+ <section class="card" data-panel="wp" hidden><div class="hd"><h2>مكان العمل</h2></div><div class="bd"><div class="facts"><div class="fact"><div class="k">مكان العمل كما ورد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">اللواء كما ورد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ تحديد مكان العمل</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">سبب تحديد مركز العمل</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">في المديرية</div><div class="vv missing">غير مسجل</div></div></div></div></section>
+ <section class="card" data-panel="ajyal" hidden><div class="hd"><h2>أجيال ونموذج المدرسة</h2></div><div class="bd"><div class="facts">
+  <div class="fact"><div class="k">موجود في أجيال</div><div class="vv">لا</div></div><div class="fact"><div class="k">صفة التعيين</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">المسمى الوظيفي في أجيال</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">المواد المدرسة حسب أجيال</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الرقم الوزاري في كشف الوزارة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">إداري/معلم حسب المدرسة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">المادة التي يدرسها حسب المدرسة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">الصفوف التي يدرسها حسب المدرسة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">ملاحظات المدرسة</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">آخر تحديث من نموذج المدرسة</div><div class="vv missing">غير مسجل</div></div></div></div></section>
+ <section class="card" data-panel="ret" hidden><div class="hd"><h2>التقاعد وملاحظات الوزارة</h2></div><div class="bd"><div class="facts"><div class="fact"><div class="k">رقم كتاب التقاعد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">تاريخ كتاب التقاعد</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">ملاحظة الوزارة</div><div class="vv missing">غير مسجل</div></div></div></div></section>
+ <section class="card" data-panel="hist" hidden><div class="hd"><h2>السجل الوظيفي</h2><a class="btn sm" href="#">إضافة تكليف في مدرسة أخرى</a></div>
+ <div class="toolbar"><span class="filter on">الكل</span><span class="filter">التنقلات 0</span><span class="filter">الحركات 0</span><span class="filter">التقارير السنوية 0</span><span class="filter">التكليفات 0</span><span class="filter">التغييرات 0</span></div>
+ <div class="bd"><p class="muted">جداول V1 الخمسة (التنقلات، التقارير السنوية، التكليفات في مدارس أخرى، الحركات، سجل التغييرات) بكل أعمدتها، في خط زمني واحد قابل للتصفية. لا سجلات بعد.</p></div></section>
+ <div class="grid" data-panel="ov">
  <section class="card"><div class="hd"><h2>المعروف عنه</h2><span class="muted small">الحقول الفارغة مجمعة أدناه بدل صفوف من الشرطات</span></div><div class="bd"><div class="facts">
   <div class="fact"><div class="k">الحالة</div><div class="vv">على رأس عمله</div></div>
   <div class="fact"><div class="k">الجنس</div><div class="vv">أنثى</div></div>
@@ -300,6 +367,7 @@ emp = f"""
  <section class="card"><div class="hd"><h2>الخط الزمني</h2><span class="muted small">التنقلات والحركات والتقارير والتغييرات معًا</span></div>
  <ul class="timeline"><li><div class="when">05-12-2026</div>أُنشئ السجل من البيانات التجريبية المشتركة</li>
  <li class="warn"><div class="when">—</div>لا تنقلات ولا حركات ولا تقارير سنوية مسجلة بعد · <a href="#">إضافة تكليف في مدرسة أخرى</a></li></ul></section>
+ </div>
 </div>
  {ai('ملف موظف · يُقرأ ضمن صلاحيتك على البيانات الشخصية', ['ما الحقول الناقصة الإلزامية لهذا الموظف؟', 'هل لهذا الموظف سجل مكرر محتمل؟', 'ما إجراء النقل حسب الدليل؟'], 'لا يعرض المساعد الرقم الوطني ولا الهاتف لمن لا يملك صلاحيتهما')}
 </div>
@@ -326,37 +394,50 @@ school = f"""
 <div class="grid g4">
  {kpi('الطالبات', '96', '', '6 شعب · 16 طالبة/شعبة')}
  {kpi('المعلمون', '12 / 12', '', 'الفعلي من المقرر', None, False, (100,''))}
- {kpi('العجز', '2', '', 'الأعمال، التربية الفنية', ('down','يحتاج قرار'), True)}
+ {kpi('العجز', '2', '', 'الزراعة، الشعر والتجميل · يقابله فائض 2', ('down','يحتاج قرار'), True)}
  {kpi('البطاقة', 'غير معتمدة', '', 'مرفوعة 2026/2027', ('flat','بانتظار رئيس القسم'))}
 </div>
 
-<nav class="tabs" aria-label="أقسام ملف المدرسة"><a href="#" aria-current="page">نظرة عامة</a><a href="#">التشكيلات<span class="c">12</span></a><a href="#">الإحصاءات</a>
-<a href="#">الكادر<span class="c">12</span></a><a href="#">الأبنية والمرافق</a><a href="#">الطلبات</a><a href="#">جودة البيانات<span class="c">2</span></a><a href="#">السجل</a></nav>
+<nav class="tabs" aria-label="أقسام ملف المدرسة"><a href="#" aria-current="page" data-tab="ov">نظرة عامة</a><a href="#" data-tab="stats">الإحصاءات</a>
+<a href="#" data-tab="staff">الكادر<span class="c">12</span></a><a href="#" data-tab="bld">الأبنية والمرافق</a><a href="#" data-tab="req">الطلبات<span class="c">0</span></a><a href="#" data-tab="log">السجل</a></nav>
+<section class="card" data-panel="stats" hidden><div class="hd"><h2>الطالبات والشعب — 2026/2027</h2><a class="btn sm ghost" href="#">تصدير</a></div>
+<table class="tbl"><thead><tr><th>المصدر</th><th class="n">الطالبات</th><th class="n">الشعب</th><th class="n">طالبة/شعبة</th></tr></thead><tbody>
+<tr><td>إحصاءات التخطيط</td><td class="n">96</td><td class="n">6</td><td class="n">16</td></tr></tbody></table>
+<div class="ft muted">في النظام: صف لكل مرحلة كما في شاشة الإحصائيات الحالية، مع مقارنة العام السابق.</div></section>
+<section class="card" data-panel="staff" hidden><div class="hd"><h2>الكادر العامل في المدرسة (12)</h2><a class="btn sm ghost" href="#">تصدير</a></div>
+<table class="tbl"><thead><tr><th>الموظف</th><th>الملاك</th><th>الحالة</th><th></th></tr></thead><tbody>
+<tr><td><a href="employee.html">موظف تجريبي 04 01 01</a></td><td>الزراعة</td><td><span class="pill p-ok">على رأس عمله</span></td><td><span class="row-actions"><a class="btn sm ghost" href="#">نقل</a></span></td></tr>
+<tr><td colspan="4" class="muted small">… 11 آخرون. الأسماء من سجل الموظفين لمن يملك صلاحية الاطلاع.</td></tr></tbody></table></section>
+<section class="card" data-panel="bld" hidden><div class="hd"><h2>الأبنية والمرافق</h2></div><div class="bd"><p class="muted">من بطاقة التشكيلات (الغرف الصفية، المرافق، المختبرات) وسجل أعمال الأبنية. في البيانات التجريبية غير معبأة. بعد إصلاح DF-07/DF-11 تُستورد من البطاقة كما في V1.</p></div></section>
+<section class="card" data-panel="req" hidden><div class="hd"><h2>طلبات المدرسة</h2></div><div class="bd"><p class="muted">طلبات المعلمين الإضافيين والإضافات الصفية لهذه المدرسة وحالتها. لا طلبات مسجلة.</p></div></section>
+<section class="card" data-panel="log" hidden><div class="hd"><h2>سجل التغييرات</h2></div><ul class="timeline"><li><div class="when">05-12-2026</div>أُنشئت المدرسة من البيانات التجريبية المشتركة</li><li><div class="when">05-12-2026</div>اشتُقت إحصاءات الطلبة من صفوف البطاقة (Beta)</li></ul></section>
 
-<div class="grid g-main">
+<div class="grid g-main" data-panel="ov">
 <div class="grid">
  <section class="card"><div class="hd"><h2>بيانات المدرسة</h2><a class="small" href="#">تعديل</a></div><div class="bd"><div class="facts">
-  <div class="fact"><div class="k">الرمز الوزاري</div><div class="vv num">—</div></div><div class="fact"><div class="k">الرمز الداخلي</div><div class="vv num">DEMO-03</div></div>
+  <div class="fact"><div class="k">الرمز الوزاري</div><div class="vv num">DEMO-004</div></div><div class="fact"><div class="k">الرمز الداخلي</div><div class="vv num">SCH-00004</div></div>
   <div class="fact"><div class="k">الجهة</div><div class="vv">حكومية</div></div><div class="fact"><div class="k">المرحلة</div><div class="vv">ثانوية شاملة</div></div>
   <div class="fact"><div class="k">جنس الطلبة / الكادر</div><div class="vv">إناث / إناث</div></div><div class="fact"><div class="k">الفترة</div><div class="vv">صباحية</div></div>
-  <div class="fact"><div class="k">المدير(ة)</div><div class="vv">مديرة تجريبية · <a href="#" aria-label="اتصال بالمديرة">{ic('phone','i s')}</a></div></div><div class="fact"><div class="k">هاتف المدرسة</div><div class="vv missing">غير مسجل</div></div>
-  <div class="fact"><div class="k">اللواء / القضاء</div><div class="vv">قصبة العقبة</div></div><div class="fact"><div class="k">الموقع</div><div class="vv"><a href="#">{ic('map','i s')} الخريطة</a></div></div>
-  <div class="fact"><div class="k">العنوان</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">ملاحظات</div><div class="vv">—</div></div>
+  <div class="fact"><div class="k">المدير(ة)</div><div class="vv missing">غير مسجل</div></div><div class="fact"><div class="k">هاتف المدرسة</div><div class="vv missing">غير مسجل</div></div>
+  <div class="fact"><div class="k">اللواء / القضاء</div><div class="vv">قصبة العقبة</div></div><div class="fact"><div class="k">الموقع</div><div class="vv missing">الإحداثيات غير مسجلة</div></div>
+  <div class="fact"><div class="k">العنوان</div><div class="vv">عنوان تجريبي</div></div><div class="fact"><div class="k">ملاحظات</div><div class="vv">—</div></div>
  </div></div></section>
  <section class="card"><div class="hd"><h2>الكادر مقابل المقرر حسب التخصص</h2><a class="small" href="#">التشكيلات كاملة</a></div>
  <table class="tbl"><thead><tr><th>التخصص</th><th class="n">المقرر</th><th class="n">الفعلي</th><th class="n">الفرق</th></tr></thead><tbody>
- <tr><td>الأعمال</td><td class="n">1</td><td class="n">0</td><td class="n"><span class="pill p-bad">−1</span></td></tr>
- <tr><td>التربية الفنية والموسيقية والمسرحية</td><td class="n">1</td><td class="n">0</td><td class="n"><span class="pill p-bad">−1</span></td></tr>
- <tr><td>الزراعة</td><td class="n">1</td><td class="n">2</td><td class="n"><span class="pill p-info">+1</span></td></tr>
- <tr><td>الشعر والتجميل</td><td class="n">1</td><td class="n">2</td><td class="n"><span class="pill p-info">+1</span></td></tr>
- <tr class="total"><td>المجموع (12 تخصصًا)</td><td class="n">12</td><td class="n">12</td><td class="n">0 صافي · عجز 2</td></tr></tbody></table></section>
+ <tr><td>الزراعة</td><td class="n">4</td><td class="n">3</td><td class="n"><span class="pill p-bad">−1</span></td></tr>
+ <tr><td>الشعر والتجميل</td><td class="n">4</td><td class="n">3</td><td class="n"><span class="pill p-bad">−1</span></td></tr>
+ <tr><td>الأعمال</td><td class="n">2</td><td class="n">2</td><td class="n"><span class="pill p-mute">0</span></td></tr>
+ <tr><td>التربية الفنية والموسيقية والمسرحية</td><td class="n">2</td><td class="n">2</td><td class="n"><span class="pill p-mute">0</span></td></tr>
+ <tr><td>العلوم الحياتية</td><td class="n">0</td><td class="n">1</td><td class="n"><span class="pill p-info">+1</span></td></tr>
+ <tr><td>اللغة العربية</td><td class="n">0</td><td class="n">1</td><td class="n"><span class="pill p-info">+1</span></td></tr>
+ <tr class="total"><td>المجموع</td><td class="n">12</td><td class="n">12</td><td class="n">عجز 2 · فائض 2</td></tr></tbody></table></section>
 </div>
 <div class="grid">
  {ai('ملف مدرسة الخليج الثانوية الشاملة للبنات', ['من المعلمون الذين يغطون عجز الأعمال من مدارس قريبة؟', 'لخص وضع المدرسة لمدير المديرية', 'ما المطلوب لاعتماد بطاقتها؟'], 'المصدر: دليل المدارس والبطاقات · هواتف المديرين لمن يملك صلاحيتها')}
  <section class="card"><div class="hd"><h2>إجراءات أخرى</h2></div><div class="bd" style="display:flex;flex-direction:column;gap:8px">
   <a class="btn" href="#">{ic('users','i s')}طلب معلم إضافي</a><a class="btn" href="#">{ic('build','i s')}طلب إضافة صفية</a>
-  <hr style="border:0;border-top:1px solid var(--line);width:100%"><a class="btn danger" href="#">{ic('trash','i s')}حذف المدرسة…</a>
-  <span class="xs muted">الحذف بعيد عن التصدير ويطلب تأكيدًا باسم المدرسة.</span></div></section>
+  <hr style="border:0;border-top:1px solid var(--line);width:100%"><a class="btn danger" href="#" data-confirm-name="مدرسة الخليج الثانوية الشاملة للبنات" data-consequence="تُحذف المدرسة من الدليل، بالشروط والصلاحية نفسها كما في V1.">{ic('trash','i s')}حذف المدرسة…</a>
+  <span class="xs muted">الحذف بعيد عن التصدير، لمن يملك صلاحيته فقط، ويطلب كتابة اسم المدرسة، ويُسجَّل في سجل التدقيق (DF-06).</span></div></section>
 </div></div>
 """
 page("school.html", "ملف المدرسة", "رئيس قسم التخطيط", PLN_RAIL, "دليل المدارس", "ر", "رئيس قسم التخطيط (تجريبي)",
@@ -379,12 +460,12 @@ dq_rows = [
 ]
 rows = "".join(
     f'<tr><td class="num xs muted">{c}</td><td><b style="font-weight:600">{t}</b></td><td>{d}</td><td><span class="pill {p}">{s if n else "سليم"}</span></td>'
-    f'<td class="n">{n}</td><td>{who}</td><td><span class="row-actions"><a class="btn sm" href="#">السجلات</a> <a class="btn sm ghost" href="#">القاعدة</a></span></td></tr>'
+    f'<td class="n">{n}</td><td>{who}</td><td><span class="row-actions">{('<a class="btn sm" href="#" data-drawer="recs-' + c + '">السجلات</a>') if n else ''} <a class="btn sm ghost" href="#">القاعدة</a></span></td></tr>'
     for c, t, d, s, n, who, p in dq_rows)
 dq = f"""
 <div class="ph"><div class="t"><div class="crumbs">الجودة</div><h1>مركز جودة البيانات</h1>
 <div class="sub">ترى ما يخص قسمك ومهامك فقط (P-1) · العرض لا يمنح التعديل · آخر فحص قبل 12 دقيقة</div></div>
-<div class="actions"><span class="seg"><span class="on">قسمي</span><span>الأقسام التي أشرف عليها</span></span><a class="btn" href="#">{ic('download','i s')}Excel</a></div></div>
+<div class="actions"><span class="seg"><span class="on">قسمي</span></span><a class="btn" href="#">{ic('download','i s')}Excel</a></div></div>
 
 <div class="grid g4">
  {kpi('سجلات تحتاج مراجعة', '22', '', 'في قاعدة واحدة من 4 قواعد للقسم', ('down','PLN-STAFF-002'), True)}
@@ -397,7 +478,9 @@ dq = f"""
 <section class="card" aria-labelledby="rules"><div class="hd"><h2 id="rules">القواعد ونتائجها</h2></div>
 <div class="toolbar"><span class="filter on">القسم: التخطيط</span><span class="filter">الخطورة</span><span class="filter">لها سجلات فقط</span></div>
 <table class="tbl"><thead><tr><th>الرمز</th><th>القاعدة</th><th>القسم</th><th>الحالة</th><th class="n">السجلات</th><th>المراجِع</th><th></th></tr></thead><tbody>{rows}</tbody></table>
-<div class="ft muted">«السجلات» تفتح درجًا جانبيًا بالسجلات وزر «تصحيح» يذهب إلى شاشة القسم المختصة — لا تعديل من هنا.</div></section>
+<div class="ft muted">«السجلات» تفتح درجًا جانبيًا بالسجلات، وزر «صحح» يذهب إلى شاشة القسم المختصة. لا تعديل من هنا.</div></section>
+<template id="recs-PLN-STAFF-002" data-title="PLN-STAFF-002 · 22 سجلًا"><ul class="todo"><li><div class="ic warn">{ic("school")}</div><div><b>مدرسة الخليج الثانوية الشاملة للبنات: الزراعة 3 من 4</b><div class="meta">سطر تشكيلات: الفعلي أقل من المقرر</div></div><a class="btn sm" href="#">صحح</a></li><li><div class="ic warn">{ic("school")}</div><div><b>مدرسة الخليج الثانوية الشاملة للبنات: الشعر والتجميل 3 من 4</b><div class="meta">سطر تشكيلات: الفعلي أقل من المقرر</div></div><a class="btn sm" href="#">صحح</a></li><li><div></div><div class="muted small">… 20 سجلًا آخر في المدارس العشر</div><span></span></li></ul>
+<div class="bd"><button type="button" class="btn sm primary">تمت المراجعة</button> <span class="muted xs">لرئيس القسم فقط (P-1)</span></div></template>
 <div class="grid">
  <section class="card"><div class="hd"><h2>درج السجلات — PLN-STAFF-002</h2><span class="pill p-warn">22</span></div>
  <ul class="todo">
@@ -428,13 +511,53 @@ WHY = {
     "school": ["مؤشرات المدرسة أعلى الصفحة: الطلبة، الكادر، العجز، البطاقة", "تبويبات للتشكيلات والكادر والأبنية والجودة", "الحذف مفصول عن التصدير"],
     "data-quality": ["مؤشرات بالخطورة والنطاق", "القواعد بجدول مفلتر ودرج سجلات", "المراجعة لمن يملكها فقط (P-1)"],
 }
-cards = "".join(f"""<section class="card"><div class="hd"><h2>{t}</h2><a class="btn sm primary" href="{a}.html">افتح النموذج</a></div>
-<div class="bd grid g2"><figure style="margin:0"><figcaption class="small muted">قبل — V2 الحالية</figcaption><a href="before/{b}.png"><img src="before/{b}.png" alt="لقطة {t} قبل" style="width:100%;height:420px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px"></a></figure>
-<figure style="margin:0"><figcaption class="small muted">بعد — الاتجاه المقترح</figcaption><a href="shots/{a}-1440.png"><img src="shots/{a}-1440.png" alt="لقطة {t} بعد" style="width:100%;height:420px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:8px"></a></figure></div>
-<div class="ft"><ul style="margin:0;padding-inline-start:18px">{''.join(f'<li>{w}</li>' for w in WHY[a])}</ul></div></section>""" for a, b, t in PAIRS)
+METRICS = json.loads((HERE / "data" / "metrics.json").read_text(encoding="utf-8")) if (HERE / "data" / "metrics.json").exists() else {}
+TRY = {
+    "director": ["اضغط Ctrl K (أو مربع البحث) واكتب «إجازة» أو «الخليج»: كل وظائفك الـ96 وكل سجل في متناولك", "افتح «وجّه قسم التخطيط» في «يحتاج قرارك» ونفّذه دون مغادرة الصفحة، ثم «تراجع»", "بدّل «جدول/رسم» واضغط «عرض كل الأعمدة (18)» وفلتر «التجميع حسب القضاء التابع»", "اضغط سؤالًا في المساعد لترى الإجابة بمصادرها"],
+    "pln-head": ["بدّل الطابور بين «يحتاج اعتمادي» و«للمتابعة»", "افتح «راجع واستورد»: ملخص المعاينة (ومنه DF-07) داخل الطابور", "فلتر جدول المدارس: «مدارس البنات»، «قصبة العقبة»"],
+    "employee": ["تنقّل بين التبويبات: كل حقول V1 (17+11+3+5+10+3) بعدّاد «المعبأ/الكل»", "«ناقص في الملف» يجمع 32 حقلًا فارغًا بدل 46 شرطة"],
+    "school": ["تبويب «الكادر» و«الإحصاءات» و«السجل»", "«حذف المدرسة…»: يطلب كتابة اسم المدرسة (DF-06)"],
+    "data-quality": ["«السجلات» في القاعدة PLN-STAFF-002 تفتح درجًا جانبيًا", "المراجعة لرئيس القسم فقط (P-1)"],
+}
+
+
+def metric_rows(k):
+    m = METRICS.get(k)
+    if not m:
+        return ""
+    b, a = m["before"], m["after"]
+    return (f'<table class="tbl small"><thead><tr><th>مقياس (قيس آليًا عند 1440)</th><th class="n">الحالية</th><th class="n">المقترح</th></tr></thead><tbody>'
+            f'<tr><td>روابط القائمة الجانبية الظاهرة</td><td class="n">{b["navLinks"]}</td><td class="n">{a["navLinks"]} + البحث الشامل لكل الوظائف</td></tr>'
+            f'<tr><td>خانات «—» الظاهرة</td><td class="n">{b["dashes"]}</td><td class="n">{a["dashes"]}</td></tr>'
+            f'<tr><td>طول الصفحة (بكسل)</td><td class="n">{b["height"]:,}</td><td class="n">{a["height"]:,}*</td></tr></tbody></table>'
+            f'<p class="xs muted">* يشمل جدول «ما حُفظ من V1» (نحو 600 بكسل) الخاص بالنموذج. الحالية: صفحة Beta الحقيقية {b["url"]} بحساب تجريبي.</p>')
+
+
+cards = "".join(f"""<section class="card" id="{a}"><div class="hd"><h2>{t}</h2><a class="btn sm primary" href="{a}.html">افتح النموذج التفاعلي</a></div>
+<div class="bd grid g2 cmp"><figure><figcaption class="small muted">قبل — الشاشة الحالية في Beta</figcaption><div class="frame" tabindex="0" role="region" aria-label="قبل: {t}" data-sync="{a}"><img src="before/{b}.png" alt="لقطة {t} الحالية" loading="lazy"></div></figure>
+<figure><figcaption class="small muted">بعد — الاتجاه المقترح</figcaption><div class="frame" tabindex="0" role="region" aria-label="بعد: {t}" data-sync="{a}"><img src="shots/{a}-1440.png" alt="لقطة {t} المقترحة" loading="lazy"></div></figure></div>
+<div class="bd grid g2" style="padding-top:0"><div><h3>ما الذي تغيّر في طريقة العمل</h3><ul>{''.join(f'<li>{w}</li>' for w in WHY[a])}</ul><h3>جرّب في النموذج</h3><ul>{''.join(f'<li>{w}</li>' for w in TRY[a])}</ul></div>
+<div>{metric_rows(a)}</div></div></section>""" for a, b, t in PAIRS)
+SHIFTS = [("من روابط إلى عمل", "كل صفحة تبدأ بما ينتظرك، وتنفّذه في مكانه، مع «تراجع» وتسجيل في سجل التدقيق. لا ثماني بطاقات روابط."),
+          ("كل شيء على بُعد بحث", "Ctrl K يصل إلى كل وظيفة تملك صلاحيتها (96 للمدير، كما في قائمته الحالية) وإلى كل مدرسة وموظف. القائمة حسب الدور لا تخفي شيئًا (شرط DF-04)."),
+          ("الرقم مرة واحدة", "أرقام الألوية في جدول واحد بكل أعمدة V1 الـ18 وتبديل جدول/رسم، بدل تكرارها ثلاث مرات (شرط DF-05)."),
+          ("الملف يقول ما ينقصه", "حلقة اكتمال وقائمة «ناقص في الملف» بدل جدران الشرطات؛ كل حقل V1 في تبويبه بعدّاد."),
+          ("المساعد يعرف أين أنت", "أسئلة جاهزة من سياق الصفحة، وإجابة بمصادرها، وضمن صلاحيتك فقط (P-3)."),
+          ("الإجراء الخطِر محمي", "الحذف مفصول، ويطلب كتابة الاسم، ويُسجَّل في سجل التدقيق (شرط DF-06).")]
+shifts = "".join(f'<div class="card kpi"><div class="l">{i+1}</div><b>{h}</b><div class="small">{d}</div></div>' for i, (h, d) in enumerate(SHIFTS))
 (HERE / "index.html").write_text(f"""<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>إعادة تصميم تجربة الاستخدام — قبل وبعد</title><link rel="stylesheet" href="rd.css"></head><body><main class="page" style="margin:auto">
-<div class="ph"><div class="t"><h1>إعادة تصميم تجربة الاستخدام — للاعتماد</h1><div class="sub">خمسة نماذج · كل نموذج ينتهي بجدول «ما حُفظ من V1» · بيانات تجريبية فقط</div></div></div>
-<p class="note">المطلوب منك: اعتماد الاتجاه (الهيكل، القائمة حسب الدور، «يحتاج قرارك»، الملفات بالتبويبات، المساعد في سياق الصفحة) أو تعديله، قبل تعميمه على النسخة التجريبية.</p>
-{cards}</main></body></html>""", encoding="utf-8")
+<title>إعادة تصميم تجربة الاستخدام — قبل وبعد</title><link rel="stylesheet" href="rd.css">
+<style>.cmp figure{{margin:0}} .frame{{height:560px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:#fff}} .frame img{{width:100%;display:block}}
+.toc{{display:flex;gap:8px;flex-wrap:wrap}} h3{{margin:.6rem 0 .3rem}}</style></head><body><main class="page" style="margin:auto">
+<div class="ph"><div class="t"><div class="crumbs">AqabaIMS V2 · للاعتماد</div><h1>إعادة تصميم تجربة الاستخدام: قبل وبعد</h1>
+<div class="sub">خمس شاشات تفاعلية ببيانات النسخة التجريبية · كل شاشة تنتهي بجدول «ما حُفظ من V1» · لا تعمل الأزرار على بيانات حقيقية</div></div></div>
+<nav class="toc" aria-label="الشاشات">{''.join(f'<a class="btn sm" href="#{a}">{t}</a>' for a, b, t in PAIRS)}</nav>
+<section aria-labelledby="sh"><h2 id="sh" style="margin-bottom:10px">ستة تحولات في طريقة العمل، لا إعادة ترتيب</h2><div class="grid g3">{shifts}</div></section>
+<p class="note">التمرير في الإطارين متزامن. افتح كل نموذج لتجربته: البحث الشامل (Ctrl K)، الطابور، الفلاتر، التبويبات، الدرج، تأكيد الحذف، والمساعد.</p>
+{cards}
+<p class="xs muted">قبل: لقطات من Beta (فرع التكامل التجريبي) بحسابات تجريبية. بعد: النماذج نفسها في هذا المجلد. المقاييس من data/metrics.json.</p>
+</main>
+<script>document.querySelectorAll('.frame').forEach(function(f){{f.addEventListener('scroll',function(){{var r=f.scrollTop/((f.scrollHeight-f.clientHeight)||1);
+document.querySelectorAll('.frame[data-sync="'+f.dataset.sync+'"]').forEach(function(o){{if(o!==f&&!o._s){{o._s=1;o.scrollTop=r*(o.scrollHeight-o.clientHeight);setTimeout(function(){{o._s=0}},30)}}}})}})}});</script>
+</body></html>""", encoding="utf-8")
 print("built", len(PAIRS), "pages + index")

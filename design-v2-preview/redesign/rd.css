@@ -163,3 +163,41 @@ svg.i.s{width:15px;height:15px}
 .search{min-width:0}
 @media (max-width:760px){.top{flex-wrap:wrap}.search{flex-basis:100%;max-width:none;order:9}}
 @media (hover:none){.tbl .row-actions{opacity:1}}
+
+/* ---------- interaction layer (rd.js) ---------- */
+.toast{position:fixed;bottom:22px;inset-inline-start:50%;transform:translateX(50%);background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px;display:flex;gap:12px;align-items:center;box-shadow:var(--sh-2);z-index:60;font-size:.9rem;max-width:min(560px,92vw);transition:opacity .4s}
+.toast .btn{color:#ffd88a} .toast.out{opacity:0}
+.pal{position:fixed;inset:0;background:rgba(22,35,43,.45);z-index:50;display:grid;place-items:start center;padding-top:9vh}
+.pal[hidden]{display:none}
+.pal-box{width:min(680px,94vw);background:var(--surface);border-radius:14px;box-shadow:var(--sh-2);overflow:hidden;display:flex;flex-direction:column;max-height:76vh}
+.pal-in{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.pal-in input{flex:1;border:0;font:inherit;font-size:1.02rem;outline:0;background:transparent;color:var(--ink)}
+.pal-in kbd{font-family:inherit;font-size:.72rem;border:1px solid var(--line);border-radius:5px;padding:0 6px;color:var(--muted)}
+.pal-tabs{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.pal-tabs button{font:inherit;font-size:.82rem;border:1px solid var(--line);background:var(--surface);border-radius:20px;padding:2px 12px;cursor:pointer;color:var(--ink-2)}
+.pal-tabs button[aria-selected=true]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.pal-list{overflow:auto;padding:6px 8px 10px}
+.pal-g{font-size:.74rem;color:var(--muted);padding:10px 10px 4px}
+.pal-it{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:8px;color:var(--ink)}
+.pal-it small{color:var(--muted)} .pal-it.on,.pal-it:hover{background:var(--brand-soft);text-decoration:none}
+.pal-empty{padding:18px;color:var(--muted)} .pal-ft{font-size:.76rem;color:var(--muted);padding:8px 16px;border-top:1px solid var(--line);background:var(--sunken)}
+.dlg{padding:20px;gap:10px} .inp{font:inherit;border:1px solid var(--line-strong);border-radius:8px;padding:8px 10px}
+.todo li.done{opacity:.55} .todo li.done b{text-decoration:line-through}
+.todo-panel{display:block !important;background:var(--sunken);font-size:.86rem;padding:12px 18px 14px 64px !important}
+.todo-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.ans{background:rgba(255,255,255,.07);border-radius:10px;padding:10px 12px;font-size:.88rem}
+.ans p{margin:.3rem 0} .ans .ans-q{font-size:.78rem;color:#9fb6bd} .ans a{color:#9fe3e8;text-decoration:underline}
+.tbl .xcol{display:none} .allcols .xcol{display:table-cell}
+.drawer{position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(440px,94vw);background:var(--surface);z-index:55;box-shadow:var(--sh-2);overflow:auto;padding-bottom:20px}
+.drawer[hidden]{display:none}
+.drawer-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+body.dim::after{content:"";position:fixed;inset:0;background:rgba(22,35,43,.3);z-index:54}
+.rail-all{display:flex;align-items:center;gap:8px;margin:0 6px;padding:8px 10px;border:1px dashed rgba(255,255,255,.25);border-radius:8px;color:#d9e2e5;font-size:.86rem}
+.rail-all:hover{background:rgba(255,255,255,.06);text-decoration:none}
+.chart{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.chart .row{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:center;font-size:.85rem}
+.chart .stack{display:flex;height:22px;border-radius:6px;overflow:hidden;background:var(--sunken)}
+.chart .stack i{display:grid;place-items:center;color:#fff;font-style:normal;font-size:.74rem}
+.legend{display:flex;gap:14px;font-size:.78rem;color:var(--muted);padding:0 18px 12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:middle}
+[hidden]{display:none !important}
